@@ -1,0 +1,71 @@
+name: Build Magisk Module
+
+on:
+  push:
+    branches: [ main, master ]
+    tags:
+      - 'v*'
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Get version from tag or module.prop
+      id: get_version
+      run: |
+        if [[ $GITHUB_REF == refs/tags/v* ]]; then
+          VERSION=${GITHUB_REF#refs/tags/}
+          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+          echo "Building release: $VERSION"
+        else
+          VERSION=$(grep '^version=' module/module.prop | cut -d'=' -f2)
+          echo "VERSION=$VERSION-dev" >> $GITHUB_OUTPUT
+          echo "Building development: $VERSION-dev"
+        fi
+
+    - name: Update version in module.prop
+      if: startsWith(github.ref, 'refs/tags/v')
+      run: |
+        VERSION=${{ steps.get_version.outputs.VERSION }}
+        VERSION_CODE=$(echo $VERSION | sed 's/v//' | sed 's/\.//g')
+        sed -i "s/^version=.*/version=$VERSION/" module/module.prop
+        sed -i "s/^versionCode=.*/versionCode=$VERSION_CODE/" module/module.prop
+        cat module/module.prop
+
+    - name: Build module ZIP
+      run: |
+        chmod +x build.sh
+        ./build.sh
+        
+    - name: Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: TCP_Buffer_Boost_${{ steps.get_version.outputs.VERSION }}
+        path: "*.zip"
+
+    - name: Create Release
+      if: startsWith(github.ref, 'refs/tags/v')
+      uses: softprops/action-gh-release@v1
+      with:
+        files: "*.zip"
+        generate_release_notes: true
+        body: |
+          ## TCP Buffer Boost ${{ steps.get_version.outputs.VERSION }}
+          
+          ### Installation
+          1. Download the ZIP file below
+          2. Open Magisk → Modules → Install from storage
+          3. Select the ZIP file
+          4. Reboot
+          
+          ### Changes
+          See commit history for details.
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
