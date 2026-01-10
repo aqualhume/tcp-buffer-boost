@@ -154,6 +154,7 @@ jobs:
           --base $DEFAULT_BRANCH \
           --head $BRANCH_NAME
         
-        gh pr merge $BRANCH_NAME --auto --squash
+        # Try auto-merge (requires branch protection rules, will silently skip if not available)
+        gh pr merge $BRANCH_NAME --auto --squash || echo "Auto-merge not available, PR created for manual merge"
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
