@@ -30,12 +30,10 @@ jobs:
         if [[ $GITHUB_REF == refs/tags/v* ]]; then
           VERSION=${GITHUB_REF#refs/tags/}
           echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
-          echo "IS_RELEASE=true" >> $GITHUB_OUTPUT
           echo "Building release: $VERSION"
         else
           VERSION=$(grep '^version=' module/module.prop | cut -d'=' -f2)
           echo "VERSION=$VERSION-dev" >> $GITHUB_OUTPUT
-          echo "IS_RELEASE=false" >> $GITHUB_OUTPUT
           echo "Building development: $VERSION-dev"
         fi
 
