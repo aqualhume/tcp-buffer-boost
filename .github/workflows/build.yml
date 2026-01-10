@@ -1,4 +1,4 @@
-name: Build Magisk Module
+﻿name: Build Magisk Module
 
 on:
   push:
@@ -54,14 +54,14 @@ jobs:
         VERSION=${{ steps.get_version.outputs.VERSION }}
         VERSION_CODE=$(echo $VERSION | sed 's/^v//' | tr -d '.')
         ZIP_NAME="TCP_Buffer_Boost_${VERSION}.zip"
-        cat > update.json << EOF
-{
-  "version": "$VERSION",
-  "versionCode": $VERSION_CODE,
-  "zipUrl": "https://github.com/${{ github.repository }}/releases/download/$VERSION/$ZIP_NAME",
-  "changelog": "https://github.com/${{ github.repository }}/releases/tag/$VERSION"
-}
-EOF
+        cat > update.json <<EOF
+        {
+          "version": "$VERSION",
+          "versionCode": $VERSION_CODE,
+          "zipUrl": "https://github.com/${{ github.repository }}/releases/download/$VERSION/$ZIP_NAME",
+          "changelog": "https://github.com/${{ github.repository }}/releases/tag/$VERSION"
+        }
+        EOF
         cat update.json
 
     - name: Update CHANGELOG.md with release date
@@ -136,14 +136,14 @@ EOF
         
         ZIP_NAME="TCP_Buffer_Boost_${VERSION}.zip"
         VERSION_CODE_JSON=$(echo $VERSION | sed 's/^v//' | tr -d '.')
-        cat > update.json << EOF
-{
-  "version": "$VERSION",
-  "versionCode": $VERSION_CODE_JSON,
-  "zipUrl": "https://github.com/${{ github.repository }}/releases/download/$VERSION/$ZIP_NAME",
-  "changelog": "https://github.com/${{ github.repository }}/releases/tag/$VERSION"
-}
-EOF
+        cat > update.json <<EOF
+        {
+          "version": "$VERSION",
+          "versionCode": $VERSION_CODE_JSON,
+          "zipUrl": "https://github.com/${{ github.repository }}/releases/download/$VERSION/$ZIP_NAME",
+          "changelog": "https://github.com/${{ github.repository }}/releases/tag/$VERSION"
+        }
+        EOF
 
         VERSION_NUM=${VERSION#v}
         TODAY=$(date +%Y-%m-%d)
