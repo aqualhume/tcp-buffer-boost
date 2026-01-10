@@ -151,6 +151,14 @@ cd tcp-buffer-boost
 ./build.sh
 ```
 
+### Manual Build (Windows / PowerShell)
+
+```powershell
+git clone https://github.com/aqualhume/tcp-buffer-boost.git
+cd tcp-buffer-boost
+.\build.ps1
+```
+
 ### GitHub Actions
 
 Releases are automatically built on version tags (see `WORKFLOW.md` for detailed CI/release/prerelease instructions):

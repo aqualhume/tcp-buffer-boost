@@ -274,7 +274,7 @@ In that case the PR will still be created, but you may need to merge it manually
 ## Where to look in the repo
 
 - Workflow: `.github/workflows/build.yml`
-- Build script: `build.sh`
+- Build scripts: `build.sh` (bash) / `build.ps1` (PowerShell)
 - Module metadata: `module/module.prop`
 - OTA metadata: `update.json`
 - Human-facing changelog: `CHANGELOG.md`
