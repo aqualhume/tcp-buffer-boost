@@ -62,25 +62,91 @@ jobs:
         EOF
         cat update.json
 
-    - name: Update CHANGELOG.md with release date
+    - name: Generate CHANGELOG from commits
       if: startsWith(github.ref, 'refs/tags/v')
+      id: changelog
       run: |
         VERSION=${{ steps.get_version.outputs.VERSION }}
         VERSION_NUM=${VERSION#v}
         TODAY=$(date +%Y-%m-%d)
         
-        # Check if version already exists in CHANGELOG
-        if grep -q "## \[$VERSION_NUM\]" CHANGELOG.md; then
-          # Update existing entry with today's date
-          sed -i "s/## \[$VERSION_NUM\] - .*/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
-        elif grep -q "## \[Unreleased\]" CHANGELOG.md; then
-          # Convert Unreleased to this version
-          sed -i "s/## \[Unreleased\]/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
+        # Get previous tag
+        PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+        echo "Previous tag: $PREV_TAG"
+        
+        # Get commits between previous tag and current
+        if [ -n "$PREV_TAG" ]; then
+          COMMITS=$(git log --pretty=format:"%s" $PREV_TAG..HEAD)
         else
-          # Add new version entry at the top (after header)
-          sed -i "/^## \[/i ## [$VERSION_NUM] - $TODAY\n\n### Changed\n- Release $VERSION_NUM\n" CHANGELOG.md
+          COMMITS=$(git log --pretty=format:"%s")
         fi
-        head -20 CHANGELOG.md
+        
+        # Parse commits by type (conventional commits)
+        ADDED=""
+        CHANGED=""
+        FIXED=""
+        OTHER=""
+        
+        while IFS= read -r commit; do
+          [ -z "$commit" ] && continue
+          
+          # Skip version bump commits
+          echo "$commit" | grep -q "\[version-bump\]" && continue
+          
+          # Categorize by prefix
+          if echo "$commit" | grep -qiE "^feat(\(.+\))?:"; then
+            msg=$(echo "$commit" | sed -E 's/^feat(\(.+\))?: //')
+            ADDED="${ADDED}- ${msg}\n"
+          elif echo "$commit" | grep -qiE "^fix(\(.+\))?:"; then
+            msg=$(echo "$commit" | sed -E 's/^fix(\(.+\))?: //')
+            FIXED="${FIXED}- ${msg}\n"
+          elif echo "$commit" | grep -qiE "^(chore|refactor|perf|style|docs|test|ci|build)(\(.+\))?:"; then
+            msg=$(echo "$commit" | sed -E 's/^[a-z]+(\(.+\))?: //')
+            CHANGED="${CHANGED}- ${msg}\n"
+          else
+            # Non-conventional commits go to Changed
+            OTHER="${OTHER}- ${commit}\n"
+          fi
+        done <<< "$COMMITS"
+        
+        # Build changelog entry
+        ENTRY="## [$VERSION_NUM] - $TODAY\n"
+        
+        [ -n "$ADDED" ] && ENTRY="${ENTRY}\n### Added\n${ADDED}"
+        [ -n "$FIXED" ] && ENTRY="${ENTRY}\n### Fixed\n${FIXED}"
+        [ -n "$CHANGED" ] && ENTRY="${ENTRY}\n### Changed\n${CHANGED}"
+        [ -n "$OTHER" ] && ENTRY="${ENTRY}\n### Other\n${OTHER}"
+        
+        # Save for later use
+        echo "CHANGELOG_ENTRY<<EOF" >> $GITHUB_OUTPUT
+        echo -e "$ENTRY" >> $GITHUB_OUTPUT
+        echo "EOF" >> $GITHUB_OUTPUT
+        
+        echo "Generated changelog:"
+        echo -e "$ENTRY"
+
+    - name: Update CHANGELOG.md
+      if: startsWith(github.ref, 'refs/tags/v')
+      run: |
+        VERSION=${{ steps.get_version.outputs.VERSION }}
+        VERSION_NUM=${VERSION#v}
+        
+        # Check if version already exists
+        if grep -q "## \[$VERSION_NUM\]" CHANGELOG.md; then
+          echo "Version $VERSION_NUM already in CHANGELOG, skipping"
+        else
+          # Insert new entry after the header (line 7, after "Semantic Versioning" line)
+          ENTRY='${{ steps.changelog.outputs.CHANGELOG_ENTRY }}'
+          
+          # Create temp file with new entry
+          head -7 CHANGELOG.md > CHANGELOG.tmp
+          echo "" >> CHANGELOG.tmp
+          echo "${{ steps.changelog.outputs.CHANGELOG_ENTRY }}" >> CHANGELOG.tmp
+          tail -n +8 CHANGELOG.md >> CHANGELOG.tmp
+          mv CHANGELOG.tmp CHANGELOG.md
+        fi
+        
+        head -30 CHANGELOG.md
 
     - name: Build module ZIP
       run: |
@@ -146,14 +212,16 @@ jobs:
         EOF
 
         VERSION_NUM=${VERSION#v}
-        TODAY=$(date +%Y-%m-%d)
         
-        if grep -q "## \[$VERSION_NUM\]" CHANGELOG.md; then
-          sed -i "s/## \[$VERSION_NUM\] - .*/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
-        elif grep -q "## \[Unreleased\]" CHANGELOG.md; then
-          sed -i "s/## \[Unreleased\]/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
-        else
-          sed -i "/^## \[/i ## [$VERSION_NUM] - $TODAY\n\n### Changed\n- Release $VERSION_NUM\n" CHANGELOG.md
+        # Update CHANGELOG with auto-generated content
+        if ! grep -q "## \[$VERSION_NUM\]" CHANGELOG.md; then
+          head -7 CHANGELOG.md > CHANGELOG.tmp
+          echo "" >> CHANGELOG.tmp
+          cat << 'CHANGELOG_EOF' >> CHANGELOG.tmp
+        ${{ steps.changelog.outputs.CHANGELOG_ENTRY }}
+        CHANGELOG_EOF
+          tail -n +8 CHANGELOG.md >> CHANGELOG.tmp
+          mv CHANGELOG.tmp CHANGELOG.md
         fi
         
         git add module/module.prop update.json CHANGELOG.md
