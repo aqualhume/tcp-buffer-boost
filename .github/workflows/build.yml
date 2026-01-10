@@ -42,6 +42,22 @@ jobs:
         sed -i "s/^versionCode=.*/versionCode=$VERSION_CODE/" module/module.prop
         cat module/module.prop
 
+    - name: Update update.json for OTA
+      if: startsWith(github.ref, 'refs/tags/v')
+      run: |
+        VERSION=${{ steps.get_version.outputs.VERSION }}
+        VERSION_CODE=$(echo $VERSION | sed 's/^v//' | tr -d '.')
+        ZIP_NAME="TCP_Buffer_Boost_${VERSION}.zip"
+        cat > update.json <<EOF
+        {
+          "version": "$VERSION",
+          "versionCode": $VERSION_CODE,
+          "zipUrl": "https://github.com/${{ github.repository }}/releases/download/$VERSION/$ZIP_NAME",
+          "changelog": "https://github.com/${{ github.repository }}/releases/tag/$VERSION"
+        }
+        EOF
+        cat update.json
+
     - name: Build module ZIP
       run: |
         chmod +x build.sh
