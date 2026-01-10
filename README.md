@@ -153,7 +153,7 @@ cd tcp-buffer-boost
 
 ### GitHub Actions
 
-Releases are automatically built on version tags:
+Releases are automatically built on version tags (see `WORKFLOW.md` for detailed CI/release/prerelease instructions):
 
 ```bash
 git tag v1.1
