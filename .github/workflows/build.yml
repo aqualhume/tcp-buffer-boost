@@ -68,10 +68,18 @@ jobs:
         VERSION=${{ steps.get_version.outputs.VERSION }}
         VERSION_NUM=${VERSION#v}
         TODAY=$(date +%Y-%m-%d)
-        if grep -q "## \[Unreleased\]" CHANGELOG.md; then
+        
+        # Check if version already exists in CHANGELOG
+        if grep -q "## \[$VERSION_NUM\]" CHANGELOG.md; then
+          # Update existing entry with today's date
+          sed -i "s/## \[$VERSION_NUM\] - .*/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
+        elif grep -q "## \[Unreleased\]" CHANGELOG.md; then
+          # Convert Unreleased to this version
           sed -i "s/## \[Unreleased\]/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
+        else
+          # Add new version entry at the top (after header)
+          sed -i "/^## \[/i ## [$VERSION_NUM] - $TODAY\n\n### Changed\n- Release $VERSION_NUM\n" CHANGELOG.md
         fi
-        sed -i "s/## \[$VERSION_NUM\] - .*/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
         head -20 CHANGELOG.md
 
     - name: Build module ZIP
@@ -139,10 +147,14 @@ jobs:
 
         VERSION_NUM=${VERSION#v}
         TODAY=$(date +%Y-%m-%d)
-        if grep -q "## \[Unreleased\]" CHANGELOG.md; then
+        
+        if grep -q "## \[$VERSION_NUM\]" CHANGELOG.md; then
+          sed -i "s/## \[$VERSION_NUM\] - .*/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
+        elif grep -q "## \[Unreleased\]" CHANGELOG.md; then
           sed -i "s/## \[Unreleased\]/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
+        else
+          sed -i "/^## \[/i ## [$VERSION_NUM] - $TODAY\n\n### Changed\n- Release $VERSION_NUM\n" CHANGELOG.md
         fi
-        sed -i "s/## \[$VERSION_NUM\] - .*/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
         
         git add module/module.prop update.json CHANGELOG.md
         git commit -m "chore: bump version to $VERSION [version-bump]"
