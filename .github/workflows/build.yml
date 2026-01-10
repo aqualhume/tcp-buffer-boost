@@ -68,11 +68,9 @@ jobs:
         VERSION=${{ steps.get_version.outputs.VERSION }}
         VERSION_NUM=${VERSION#v}
         TODAY=$(date +%Y-%m-%d)
-        # Update unreleased section to current version with date
         if grep -q "## \[Unreleased\]" CHANGELOG.md; then
           sed -i "s/## \[Unreleased\]/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
         fi
-        # Also update if there's a placeholder date
         sed -i "s/## \[$VERSION_NUM\] - .*/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
         head -20 CHANGELOG.md
 
@@ -100,7 +98,7 @@ jobs:
           
           ### Installation
           1. Download the ZIP file below
-          2. Open Magisk → Modules → Install from storage
+          2. Open Magisk -> Modules -> Install from storage
           3. Select the ZIP file
           4. Reboot
           
@@ -115,19 +113,15 @@ jobs:
         VERSION=${{ steps.get_version.outputs.VERSION }}
         BRANCH_NAME="version-bump/$VERSION"
         
-        # Configure git
         git config user.name "github-actions[bot]"
         git config user.email "github-actions[bot]@users.noreply.github.com"
         
-        # Determine default branch
         DEFAULT_BRANCH=$(git remote show origin | grep 'HEAD branch' | cut -d' ' -f5)
         echo "Default branch: $DEFAULT_BRANCH"
         
-        # Create a new branch from the default branch
         git fetch origin $DEFAULT_BRANCH
         git checkout -b $BRANCH_NAME origin/$DEFAULT_BRANCH
         
-        # Apply version updates
         VERSION_CODE=$(echo $VERSION | sed 's/v//' | sed 's/\.//g')
         sed -i "s/^version=.*/version=$VERSION/" module/module.prop
         sed -i "s/^versionCode=.*/versionCode=$VERSION_CODE/" module/module.prop
@@ -150,27 +144,24 @@ jobs:
         fi
         sed -i "s/## \[$VERSION_NUM\] - .*/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
         
-        # Commit and push
         git add module/module.prop update.json CHANGELOG.md
         git commit -m "chore: bump version to $VERSION [version-bump]"
         git push origin $BRANCH_NAME
         
-        # Create PR using GitHub CLI
         gh pr create \
           --title "chore: bump version to $VERSION" \
           --body "Automated PR to update version files after release $VERSION.
 
 This PR updates:
-- \`module/module.prop\` - version and versionCode
-- \`update.json\` - OTA update metadata  
-- \`CHANGELOG.md\` - release date
+- module/module.prop - version and versionCode
+- update.json - OTA update metadata  
+- CHANGELOG.md - release date
 
 ---
 *This PR was automatically created by the release workflow.*" \
           --base $DEFAULT_BRANCH \
           --head $BRANCH_NAME
         
-        # Auto-merge the PR (requires "Allow auto-merge" enabled in repo settings)
         gh pr merge $BRANCH_NAME --auto --squash
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
