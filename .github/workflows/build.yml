@@ -1,4 +1,4 @@
-﻿name: Build Magisk Module
+name: Build Magisk Module
 
 on:
   push:
