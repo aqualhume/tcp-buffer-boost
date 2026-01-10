@@ -20,9 +20,6 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
-        token: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Get version from tag or module.prop
       id: get_version
@@ -62,18 +59,6 @@ jobs:
         EOF
         cat update.json
 
-    - name: Update CHANGELOG.md with release date
-      if: startsWith(github.ref, 'refs/tags/v')
-      run: |
-        VERSION=${{ steps.get_version.outputs.VERSION }}
-        VERSION_NUM=${VERSION#v}
-        TODAY=$(date +%Y-%m-%d)
-        if grep -q "## \[Unreleased\]" CHANGELOG.md; then
-          sed -i "s/## \[Unreleased\]/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
-        fi
-        sed -i "s/## \[$VERSION_NUM\] - .*/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
-        head -20 CHANGELOG.md
-
     - name: Build module ZIP
       run: |
         chmod +x build.sh
@@ -98,70 +83,11 @@ jobs:
           
           ### Installation
           1. Download the ZIP file below
-          2. Open Magisk -> Modules -> Install from storage
+          2. Open Magisk → Modules → Install from storage
           3. Select the ZIP file
           4. Reboot
           
           ### Changes
           See commit history for details.
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-    - name: Create PR to update version files in master
-      if: startsWith(github.ref, 'refs/tags/v')
-      run: |
-        VERSION=${{ steps.get_version.outputs.VERSION }}
-        BRANCH_NAME="version-bump/$VERSION"
-        
-        git config user.name "github-actions[bot]"
-        git config user.email "github-actions[bot]@users.noreply.github.com"
-        
-        DEFAULT_BRANCH=$(git remote show origin | grep 'HEAD branch' | cut -d' ' -f5)
-        echo "Default branch: $DEFAULT_BRANCH"
-        
-        git fetch origin $DEFAULT_BRANCH
-        git checkout -b $BRANCH_NAME origin/$DEFAULT_BRANCH
-        
-        VERSION_CODE=$(echo $VERSION | sed 's/v//' | sed 's/\.//g')
-        sed -i "s/^version=.*/version=$VERSION/" module/module.prop
-        sed -i "s/^versionCode=.*/versionCode=$VERSION_CODE/" module/module.prop
-        
-        ZIP_NAME="TCP_Buffer_Boost_${VERSION}.zip"
-        VERSION_CODE_JSON=$(echo $VERSION | sed 's/^v//' | tr -d '.')
-        cat > update.json <<EOF
-        {
-          "version": "$VERSION",
-          "versionCode": $VERSION_CODE_JSON,
-          "zipUrl": "https://github.com/${{ github.repository }}/releases/download/$VERSION/$ZIP_NAME",
-          "changelog": "https://github.com/${{ github.repository }}/releases/tag/$VERSION"
-        }
-        EOF
-
-        VERSION_NUM=${VERSION#v}
-        TODAY=$(date +%Y-%m-%d)
-        if grep -q "## \[Unreleased\]" CHANGELOG.md; then
-          sed -i "s/## \[Unreleased\]/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
-        fi
-        sed -i "s/## \[$VERSION_NUM\] - .*/## [$VERSION_NUM] - $TODAY/" CHANGELOG.md
-        
-        git add module/module.prop update.json CHANGELOG.md
-        git commit -m "chore: bump version to $VERSION [version-bump]"
-        git push origin $BRANCH_NAME
-        
-        gh pr create \
-          --title "chore: bump version to $VERSION" \
-          --body "Automated PR to update version files after release $VERSION.
-
-This PR updates:
-- module/module.prop - version and versionCode
-- update.json - OTA update metadata  
-- CHANGELOG.md - release date
-
----
-*This PR was automatically created by the release workflow.*" \
-          --base $DEFAULT_BRANCH \
-          --head $BRANCH_NAME
-        
-        gh pr merge $BRANCH_NAME --auto --squash
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
