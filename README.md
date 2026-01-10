@@ -1,7 +1,7 @@
 # TCP Buffer Boost for Android TV
 
 [![Build Magisk Module](https://github.com/aqualhume/tcp-buffer-boost/actions/workflows/build.yml/badge.svg)](https://github.com/aqualhume/tcp-buffer-boost/actions/workflows/build.yml)
-[![Release](https://img.shields.io/github/v/release/user/tcp-buffer-boost?include_prereleases)](https://github.com/aqualhume/tcp-buffer-boost/releases)
+[![Release](https://img.shields.io/github/v/release/aqualhume/tcp-buffer-boost?include_prereleases)](https://github.com/aqualhume/tcp-buffer-boost/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 A Magisk/KernelSU module that increases TCP buffer sizes for dramatically faster streaming on high-latency connections.
@@ -96,6 +96,14 @@ adb shell cat /proc/sys/net/ipv4/tcp_rmem
 ```
 
 Test with a speed test to your streaming CDN.
+
+### Logs (optional)
+
+This module logs to Android's standard log buffer (logcat) with tag `TCPBufferBoost`:
+
+```bash
+adb shell logcat -s TCPBufferBoost
+```
 
 ## Compatibility
 
