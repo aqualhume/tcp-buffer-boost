@@ -1,7 +1,7 @@
 id=tcp_buffer_boost
 name=TCP Buffer Boost for Streaming
-version=v1.0.2
-versionCode=102
+version=v1.0.3
+versionCode=103
 author=aqualhume
 description=Increases TCP buffer sizes (rmem_max/tcp_rmem) to 16MB for high-latency CDN streaming. Fixes slow streaming speeds on Android TV devices.
 updateJson=https://github.com/aqualhume/tcp-buffer-boost/releases/latest/download/update.json
