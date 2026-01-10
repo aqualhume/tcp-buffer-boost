@@ -164,12 +164,6 @@ Contributions are welcome! Please:
 
 MIT License - see [LICENSE](LICENSE) file.
 
-## Credits
-
-- Investigation and development by AndroidTV-Investigation team
-- Based on standard Linux kernel TCP tuning practices
-- Magisk by [topjohnwu](https://github.com/topjohnwu/Magisk)
-
 ## Related Resources
 
 - [Linux TCP Tuning Guide](https://fasterdata.es.net/host-tuning/linux/)
